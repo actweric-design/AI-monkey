@@ -1,72 +1,49 @@
-# AI-plush-giraffe
-![](https://github.com/rkuo2000/AI-plush-giraffe/blob/main/assets/plush_toy_giraffe.webp?raw=true)
+猴子說 - 會看手勢的 AI 絨毛猴子玩偶
 
----
-## System HW & SW specifications
+使用晶片：AMB82-mini
 
-### System Block Diagram
-![](https://github.com/rkuo2000/AI-plush-giraffe/blob/main/assets/AI-plush-toy_block_diagram.png?raw=true)
+組員：01353004 陳亭諺 01353038 吳泰甫
 
-### LLM + Agent
-`gemma4:e2b` based on [Goole-AI-Edge Gallery](https://github.com/google-ai-edge/gallery) v1.0.19 <br>
 
-### Hardware : 
-1. EVB : AMB82-Mini (built-in camera & mic)
-2. Sound : PAM8403 + speaker
+這是什麼
 
----
-## Prompts: 
-`GPT6.1`<br>
-```
-Google Edge AI Gallery App support MCP and Skills, what would be recommended code to run on AMB82-mini to host on the plush toy Giraffe
-```
+猴子是一隻給幼兒玩的絨毛玩偶。猴子會說「猴子說，比讚！」，小朋友照著比手勢，猴子用鏡頭看有沒有比對，比對了就稱讚。
 
----
-## [Architecture.md](https://github.com/rkuo2000/AI-plush-giraffe/blob/main/Architecture.md)
-```text
-                   SMART GIRAFFE
- ┌────────────────────────────────────────────┐
- │                AMB82-Mini                  │
- │                                            │
- │ Camera ──> local vision ──> perception     │
- │ Mic ─────> audio/event detection           │
- │                                            │
- │              Giraffe Agent API             │
- │        HTTP/WebSocket JSON interface       │
- │                    │                       │
- │       ┌────────────┼────────────┐          │
- │       ▼            ▼            ▼          │
- │    Speaker       Servos        LEDs        │
- │   / playback   head / ears   expression    │
- └────────────────────┬───────────────────────┘
-                      │ Wi-Fi
-                      │
-              Android phone/tablet
- ┌────────────────────▼───────────────────────┐
- │          Google AI Edge Gallery            │
- │                                            │
- │        on-device model / agent             │
- │                 │                          │
- │         Giraffe Agent Skill                │
- │                 │                          │
- │        JS Skill / MCP ecosystem            │
- │                 │                          │
- │       ┌─────────┼─────────┐                │
- │       ▼         ▼         ▼                │
- │     look()    emotion()   move()           │
- │     status()  play()      etc.             │
- └────────────────────────────────────────────┘
-```
-### System Architecture Diagram
-![](https://github.com/rkuo2000/AI-plush-giraffe/blob/main/assets/AI-plush-giraffe_architecture_diagram.png?raw=true)
 
----
-## ProtoTyping
+功能
 
-### Prompt 
-`GPT6.1`<br>
-```
-I would like to design an agentic plush toy with Google Edge AI Gemma4-E2B model using AMB82-mini. AMB82-Mini offer features such as image capture, audio/sound recording, play mp3 files (preloaded in SDcard, or receive voice file from TTS), IR distance sensor, IMU, Wheel motor driver. There are different ways for user to communicate with the plush toy, one is using Edge AI App with Gemma4-E2B model to interface with the robot, the other is talking to the agentic plush toy directly. Generate a Proposal.md
-```
+1. 手勢辨識：揮手、比讚、比YA、雙手舉高、食指放嘴前（噓）。
+2. 猴子說遊戲：猴子隨機下指令，小朋友比手勢，成功就稱讚，沒成功就鼓勵再試一次。
+3. 離線可玩：語音放在 SD 卡，不需要網路。
+4. 手機 App（選配）：用 Gemma4-E2B 產生新的鼓勵語句，轉成語音傳給猴子。
+5. 安全設計：音量有上限，影像只在晶片上即時處理，不錄影不上傳。
 
-### [Proposal.md](https://github.com/rkuo2000/AI-plush-giraffe/blob/main/Proposal.md)
+
+系統架構
+
+小朋友比手勢 -> 鏡頭 -> AMB82-mini（手勢辨識與遊戲流程）-> 喇叭播放 mp3
+
+選配：手機 App（Gemma4-E2B 產生鼓勵語句）-> TTS 語音檔 -> AMB82-mini -> 喇叭
+
+
+遊戲流程
+
+1. 小朋友揮手，遊戲開始。
+2. 猴子說指令。
+3. 小朋友比手勢，鏡頭判斷。
+4. 成功：稱讚，出下一題。沒成功：再試一次，最多 2 次。
+5. 玩完 5 題，猴子說結束。小朋友比「噓」，猴子說晚安並睡覺。
+
+
+硬體
+
+AMB82-mini（含鏡頭）、喇叭、SD 卡、電池、絨毛猴子玩偶外殼。
+
+
+測試結果
+
+
+
+更多說明
+
+詳細內容請看 PROPOSAL.md。

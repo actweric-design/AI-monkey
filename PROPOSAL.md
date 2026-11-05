@@ -1,188 +1,87 @@
-# AMB82-Mini + Google AI Edge Gallery Smart Giraffe
+計畫名稱：猴子說 - 會看手勢的 AI 絨毛猴子玩偶
 
-## Project proposal
+組員：01353004 陳亭諺 01353038 吳泰甫
 
-The recommended architecture is to make the **AMB82-Mini the giraffe's embodied hardware controller**, while **Google AI Edge Gallery on an Android device provides the higher-level agent/reasoning layer**. Rather than putting a full MCP implementation and a large language model on the microcontroller, the AMB82 exposes a small semantic JSON/HTTP API for perception and physical actions.
+使用晶片：AMB82-mini
 
-```text
-                   SMART GIRAFFE
- ┌────────────────────────────────────────────┐
- │                AMB82-Mini                  │
- │                                            │
- │ Camera ──> local vision ──> perception     │
- │ Mic ─────> audio/event detection           │
- │                                            │
- │              Giraffe Agent API             │
- │        HTTP/WebSocket JSON interface       │
- │                    │                       │
- │       ┌────────────┼────────────┐          │
- │       ▼            ▼            ▼          │
- │    Speaker       Servos        LEDs         │
- │   / playback   head / ears   expression     │
- └────────────────────┬───────────────────────┘
-                      │ Wi-Fi
-                      │
-              Android phone/tablet
- ┌────────────────────▼───────────────────────┐
- │          Google AI Edge Gallery            │
- │                                            │
- │        on-device model / agent             │
- │                 │                          │
- │         Giraffe Agent Skill                │
- │                 │                          │
- │        JS Skill / MCP ecosystem            │
- │                 │                          │
- │       ┌─────────┼─────────┐                │
- │       ▼         ▼         ▼                │
- │     look()    emotion()   move()            │
- │     status()  play()      etc.              │
- └────────────────────────────────────────────┘
-```
+是否願意參與瑞昱科技計畫評審：否
 
-## Why use a small hardware API?
 
-MCP is most useful at the agent/tool integration layer. The AMB82 should remain responsible for deterministic embedded functions: camera inference, GPIO/PWM, audio playback, LEDs, sensor events, and motion safety. A compact HTTP/JSON API is easier to debug, uses less RAM/flash, and prevents the language model from directly commanding low-level PWM or GPIO values.
+一、計畫簡介
 
-The agent should therefore request semantic actions such as:
+本計畫做一隻名叫「猴子」的絨毛玩偶，內部用 AMB82-mini 當控制器。猴子可以玩「猴子說」遊戲：猴子用語音下指令，小朋友照著比手勢，猴子用鏡頭看小朋友有沒有比對，比對了就開心地稱讚。
 
-```text
-giraffe.look()
-giraffe.nod()
-giraffe.shake_head()
-giraffe.wave()
-giraffe.set_emotion("happy")
-giraffe.play_sound("hello")
-giraffe.status()
-```
 
-Do **not** expose low-level commands such as arbitrary servo angles, raw PWM duty cycles, or unrestricted GPIO writes to the agent.
+二、目標使用者與要解決的問題
 
-## Two-level AI design
+目標使用者是幼兒。幼兒不方便操作手機或按鈕，也不一定能清楚說話，用手勢和玩偶互動比較自然。本計畫希望讓小朋友在玩遊戲的同時，練習做動作、聽指令，增加和玩偶互動的樂趣。
 
-```text
-       Fast / reactive                    Cognitive
-       AMB82-Mini                         Android device
 
-       local object detection             reasoning
-       gesture/event detection            conversation
-       camera capture                     agent skills
-       LEDs / audio / servos              MCP integrations
-       safety interlocks                  planning
-```
+三、使用的手勢
 
-The AMB82 can turn continuous sensor streams into compact events. For example:
+1. 揮手
+2. 比讚
+3. 比YA
+4. 雙手舉高
+5. 食指放嘴前（代表「噓」，用來結束遊戲）
 
-```json
-{
-  "event": "object_detected",
-  "objects": [
-    {"class": "person", "confidence": 0.96},
-    {"class": "book", "confidence": 0.88}
-  ]
-}
-```
+手勢選擇動作大、彼此差異明顯的，讓幼兒做得出來，鏡頭也分得出來。
 
-This event-driven approach avoids continuously sending camera frames to the phone.
 
-## Recommended first six tools
+四、遊戲流程
 
-| Tool | AMB82 role | Agent purpose |
-|---|---|---|
-| `look()` | Camera + local detector | Understand surroundings |
-| `nod()` | Servo animation | Positive physical response |
-| `shake()` | Servo animation | Negative physical response |
-| `emotion()` | LED + bounded motion | Express state |
-| `play()` | microSD/audio playback | Sounds or prerecorded speech |
-| `status()` | Device telemetry | Check device state |
+1. 小朋友對猴子揮手，猴子說「猴子說，我們來玩遊戲！」
+2. 猴子隨機說一個指令，例如「猴子說，比讚！」
+3. 小朋友在 5 到 8 秒內比出手勢，鏡頭連續幾張畫面都辨識到正確手勢，就算成功。
+4. 成功時，猴子播放歡呼聲並說「你好棒！」，然後出下一題。
+5. 沒有比對時，猴子說「再來一次喔」，同一題最多重複 2 次，還是沒成功就說「沒關係，我們換一個」。
+6. 玩完 5 題後，猴子說「今天玩得好開心」。小朋友比「噓」手勢，猴子就說晚安，進入睡眠。
 
-## Example interaction
 
-```text
-User: "What am I holding?"
+五、系統架構與分工
 
-Agent -> look()
-AMB82 -> {"objects":[{"label":"book","confidence":0.88}]}
-Agent -> formulates an answer
-Agent -> emotion("happy")
-Agent -> nod()
-Phone/TTS or toy audio -> "It looks like a book."
-```
+1. AMB82-mini（在玩偶裡面）：用鏡頭拍影像，辨識手勢，控制遊戲流程，播放 SD 卡裡預先放好的 mp3 語音。不需要網路就可以完整玩。
+2. 手機 App 上的 Gemma4-E2B（選配）：幫忙產生新的鼓勵語句，經過 TTS 轉成語音檔，傳給猴子播放，讓遊戲不會每次都說一樣的話。
 
-## Firmware/API design
+沒有連手機時，猴子只用預先放好的 mp3，遊戲功能不受影響。
 
-The reference firmware in `GiraffeAgent.ino` exposes endpoints such as:
 
-```text
-GET /status
-GET /look
-GET /nod
-GET /shake
-GET /wave
-GET /emotion/happy
-GET /emotion/curious
-GET /emotion/thinking
-GET /emotion/sleepy
-GET /play/hello
-```
+六、硬體與材料
 
-The supplied implementation intentionally contains adapter functions for camera inference, servo control, LEDs, and audio. Replace those adapters with the APIs appropriate to the exact AMB82-Mini board package and peripherals used in the build.
+1. AMB82-mini 開發板（含鏡頭）
+2. 喇叭
+3. SD 卡（存放 mp3）
+4. 電池與電源開關
+5. 絨毛猴子玩偶外殼（鏡頭放在眼睛或鼻子位置，電路與電池放在縫好的內袋）
 
-## AI Edge Gallery Skill
 
-The reference `SKILL.md` gives the model a deliberately small physical-action vocabulary. `scripts/index.html` acts as the bridge between the Skill and the AMB82 HTTP API.
+七、需要準備的語音檔
 
-The bridge validates actions before sending them to the toy. This is an important design property: model output is never translated into unrestricted hardware access.
+開始遊戲、4 種手勢指令、成功稱讚（準備 3 種避免重複）、再來一次、換下一題、結束遊戲、晚安，共約 15 個 mp3，可以用 TTS 產生，選活潑親切的聲音。
 
-## Version 2: events
 
-After command/control is stable, add an event channel, for example:
+八、安全與隱私
 
-```text
-ws://giraffe.local/events
-```
+1. 音量設定上限，避免太大聲。
+2. 所有語音都是預先準備或經過挑選的內容，不會出現不適合幼兒的話。
+3. 鏡頭影像只在晶片上即時辨識，不錄影、不上傳。
+4. 電池與電路封在內袋，不外露小零件。
 
-Possible events:
 
-```json
-{"event":"person_detected"}
-{"event":"wave_detected"}
-{"event":"button_pressed"}
-{"event":"picked_up"}
-{"event":"object_detected","object":"book"}
-```
+九、測試方法
 
-This allows the physical toy to initiate interactions without constant polling.
+1. 測試每個手勢的辨識成功率，包含不同光線與不同距離（約 30 到 60 公分）。
+2. 記錄猴子從看到手勢到說話的反應時間。
+3. 找 2 到 3 位小朋友試玩（需家長同意），記錄能完成幾題、哪個手勢最難。
 
-## Safety and privacy
 
-- Enforce servo travel, speed, and timeout limits in firmware, not in prompts.
-- Never expose arbitrary GPIO/PWM control to the language model.
-- Keep moving linkages, batteries, and rigid parts inaccessible through the plush exterior.
-- Use visible indicators for camera/microphone/network activity.
-- Avoid continuous audio/video upload; perform local event detection where practical.
-- Do not store images/audio by default.
-- Provide a physical power switch and preferably hardware camera/microphone disable controls.
-- Validate power supply current and peripheral voltage compatibility before assembly.
-- Treat a modified plush as an engineering prototype unless it has undergone applicable toy/product safety testing.
+十、預期成果
 
-## Suggested implementation order
+1. 完成可運作的猴子玩偶，能玩「猴子說」遊戲。
+2. 5 個手勢都能辨識，並有對應的語音反應。
+3. 完成 GitHub 的 PROPOSAL.md 與 README.md，附成品圖與架構圖。
 
-1. Bring up Wi-Fi and `/status`.
-2. Implement bounded LED expressions.
-3. Implement one servo and `/nod` with hard travel limits.
-4. Add camera capture/local detection and `/look`.
-5. Add microSD/audio playback and `/play`.
-6. Install the AI Edge Gallery Skill and test the JavaScript bridge.
-7. Add event-driven perception only after command/control is reliable.
-8. Add richer STT/TTS/MCP integrations at the Android agent layer.
 
-## Repository layout
+十一、與老師範例的差異
 
-```text
-giraffe-agent/
-├── PROPOSAL.md
-├── GiraffeAgent.ino
-├── SKILL.md
-└── scripts/
-    └── index.html
-```
+老師的範例是長頸鹿陪伴玩偶，本計畫改為猴子，並加入「用鏡頭看手勢」和「猴子說」互動遊戲，對象為幼兒。
