@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>猴子說：AI 手勢互動絨毛玩偶</title>
+<meta name="claude:search" content="期末實作報告網頁，介紹使用 AMB82-mini 的猴子絨毛玩偶手勢遊戲。包含系統方塊圖、軟體流程、除錯、驗證與成果展示章節。">
+<style>
+:root{color-scheme:light;--bg:#fff8e6;--box:#fff;--ink:#2e2118;--mute:#6f5b4a;--line:#c99a3b;--leaf:#2f6b4f;--todo:#fde9b0}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#221a14;--box:#31261d;--ink:#f6ecdd;--mute:#c4b09c;--line:#b98d35;--leaf:#8ccfae;--todo:#4a3a18}}
+html,body{margin:0}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{background:var(--bg);color:var(--ink);font:17px/1.8 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:46rem;margin:auto;padding:1.5rem 1.2rem 4rem}
+h1{font-size:2.2rem;line-height:1.3;margin:.5rem 0}
+h2{color:var(--leaf);margin:3rem 0 .8rem;font-size:1.4rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:2rem;padding:0 .8rem}
+.flow{display:flex;flex-direction:column;align-items:center}
+.flow div{background:var(--box);border:2px solid var(--line);border-radius:.6rem;padding:.4rem 1rem;text-align:center;width:min(100%,24rem);box-sizing:border-box}
+.flow div+div{margin-top:1.8rem;position:relative}
+.flow div+div::before{content:"↓";position:absolute;top:-1.8rem;left:50%;transform:translateX(-50%);line-height:1.8rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+.todo{background:var(--todo);padding:0 .3rem}
+.media{border:2px dashed var(--line);border-radius:.8rem;padding:2rem 1rem;text-align:center;color:var(--mute);margin:.8rem 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🐵 猴子說：AI 手勢互動絨毛玩偶</h1>
+<p>讓幼兒跟著猴子玩偶做手勢的互動遊戲。</p>
+<nav><a href="#s1">題目</a><a href="#s2">人員</a><a href="#s3">功能</a><a href="#s4">方塊圖</a><a href="#s5">軟體流程</a><a href="#s6">整合除錯</a><a href="#s7">驗證</a><a href="#s8">成果</a><a href="#s9">心得</a></nav>
+
+<h2 id="s1">1. 實作題目</h2>
+<p>使用 AMB82-mini 串接 Android 手機 Gemma4-E2B 模型之 AI 絨毛玩偶「猴子」。</p>
+<p>本階段成果：Arduino 程式已編譯並上傳成功，以序列埠輸入模擬手勢來驅動遊戲。下一階段：鏡頭手勢辨識與手機 Gemma4 串接。</p>
+
+<h2 id="s2">2. 實作人員</h2>
+<div class="scroll"><table><tr><th>學號</th><th>姓名</th></tr><tr><td>01353004</td><td>陳亭諺</td></tr><tr><td>01353038</td><td>吳泰甫</td></tr></table></div>
+
+<h2 id="s3">3. 系統功能說明</h2>
+<ul>
+<li>猴子說遊戲：猴子出題，幼兒跟著做出指定手勢。</li>
+<li>開始方式：揮手或按下按鈕開始遊戲。</li>
+<li>遊戲內容：每輪 5 回合，手勢包含舉手、比 YA、比讚，結束時顯示分數並道晚安。</li>
+<li>螢幕顯示：ILI9341 螢幕顯示題目與結果。</li>
+<li>聲音回饋：播放 SD 卡中的音效，鼓勵幼兒。</li>
+<li>手勢辨識（規劃）：使用 AMB82-mini 自己的鏡頭辨識，畫面不串流到電腦。</li>
+<li>AI 回應（規劃）：由手機上的 Gemma4-E2B 產生鼓勵語句。</li>
+</ul>
+
+<h2 id="s4">4. 系統方塊圖及運作說明</h2>
+<div class="flow">
+<div>輸入：按鈕、AMB82-mini 鏡頭</div>
+<div>AMB82-mini 控制器<br>（遊戲邏輯、手勢辨識）</div>
+<div>輸出：ILI9341 螢幕、SD 卡音效</div>
+</div>
+<p>規劃中的 AI 串接：AMB82-mini 經 Wi-Fi 將手勢結果傳給 Android 手機，手機上的 Gemma4-E2B 回傳鼓勵語句，再顯示於螢幕。手機未連線時，使用內建固定回應，遊戲仍可進行。</p>
+
+<h2 id="s5">5. 軟體流程圖及設計流程</h2>
+<div class="flow">
+<div>開機，初始化螢幕、SD 卡、按鈕</div>
+<div>顯示 WAVE HELLO!，等待揮手或按鈕</div>
+<div>出題：顯示手勢並播放音效</div>
+<div>讀取手勢（目前為序列埠模擬）</div>
+<div>正確：稱讚音效<br>錯誤或逾時：鼓勵再試一次</div>
+<div>重複 5 回合後顯示分數與 GOOD NIGHT，回到開始畫面</div>
+</div>
+<p>設計流程：</p>
+<ol>
+<li>訂定玩法：只做「猴子說」，保持幼兒容易理解。</li>
+<li>先分別確認螢幕、音效、按鈕。</li>
+<li>以序列埠模擬手勢，完成遊戲邏輯。</li>
+<li>換成鏡頭手勢辨識。</li>
+<li>加入手機 Gemma4 串接，最後裝入玩偶。</li>
+</ol>
+
+<h2 id="s6">6. 軟硬體整合與除錯</h2>
+<p>整合方式是一次加一個模組，確認正常後再加下一個。下表為各模組可能的問題與排除方法。</p>
+<div class="scroll"><table>
+<tr><th>項目</th><th>可能問題</th><th>排除方法</th></tr>
+<tr><td>螢幕</td><td>白畫面或無顯示</td><td>檢查電源、SPI 接線與腳位設定</td></tr>
+<tr><td>SD 卡音效</td><td>沒有聲音或讀不到檔案</td><td>檢查卡片格式、檔名與路徑</td></tr>
+<tr><td>按鈕</td><td>誤觸或重複觸發</td><td>用序列埠印出狀態，加入防彈跳處理</td></tr>
+<tr><td>手勢辨識</td><td>辨識錯誤（下一階段）</td><td>印出辨識結果，調整光線與距離</td></tr>
+<tr><td>手機串接</td><td>連線失敗或回應慢（下一階段）</td><td>確認同一 Wi-Fi，設定逾時與固定回應</td></tr>
+<tr><td>長字串換行重疊</td><td>結束畫面 SHHH to sleep 超出螢幕寬度，可縮短文字或縮小字級</td></tr>
+<tr><td>畫面更新可看到重繪過程</td><td>可改為只更新變動區域</td></tr>
+</table></div>
+
+<h2 id="s7">7. 系統驗證流程</h2>
+<div class="scroll"><table>
+<tr><th>測試</th><th>通過標準</th><th>狀態</th></tr>
+<tr><td>編譯與上傳</td><td>無錯誤，燒錄完成</td><td>通過（2026-12-03）</td></tr>
+<tr><td>按鈕啟動</td><td>10 次按下皆開始遊戲</td><td>尚未記錄數據</td></tr>
+<tr><td>螢幕與音效</td><td>每題顯示與聲音一致</td><td>影片中 5 回合畫面正常顯示</td></tr>
+<tr><td>模擬手勢判定</td><td>正確與錯誤輸入皆判定正確</td><td>影片展示 5 回合通過；錯誤輸入尚未記錄</td></tr>
+<tr><td>鏡頭手勢辨識</td><td>每種手勢測 20 次，記錄成功次數</td><td>下一階段</td></tr>
+<tr><td>Gemma4 回應</td><td>記錄成功率與回應秒數</td><td>下一階段</td></tr>
+</table></div>
+
+<h2 id="s8">8. 成果展示</h2>
+<video src="demo.mp4" controls playsinline preload="metadata" poster="photo2.jpg" style="display:block;width:100%;max-height:80vh"></video>
+<p>展示影片（約 4 分 35 秒）：完整玩一輪遊戲。</p>
+<ol><li>開機後顯示 WAVE HELLO!，揮手或按按鈕開始。</li><li>共 5 回合：HANDS UP 兩次、PEACE (YA) 一次、THUMBS UP 兩次，每回合通過後顯示 GREAT!。</li><li>結束時顯示 SHHH to sleep 與分數 5 / 5，接著顯示 GOOD NIGHT，再回到開始畫面。</li></ol>
+<img src="photo1.jpg" alt="出題畫面與 AMB82-mini 接線" style="width:100%;max-width:22rem">
+<p>圖 1：出題畫面與 AMB82-mini 接線。</p>
+<img src="photo2.jpg" alt="答對時的猴子畫面" style="width:100%;max-width:22rem">
+<p>圖 2：通過回合時的猴子畫面。</p>
+
+<h2 id="s9">9. 個人心得報告</h2>
+<h3>陳亭諺（01353004）</h3>
+<p>這次實作讓我了解，做一個給幼兒玩的東西，重點是簡單清楚。我們把玩法集中在「猴子說」，讓規則容易理解，開發目標也更明確。先用序列埠模擬手勢，遊戲流程就能在辨識功能完成前開始開發。下一步希望完成鏡頭辨識，讓猴子能看懂小朋友的動作。</p>
+<h3>吳泰甫（01353038）</h3>
+<p>這個專題讓我認識到嵌入式系統需要軟體與硬體互相配合，螢幕、音效、按鈕和控制板缺一不可。分模組整合的做法，能讓問題比較容易找出來。AMB82-mini 搭配手機上的 Gemma4 也讓我看到邊緣 AI 應用在玩具上的可能，期待下一階段完成串接。</p>
+</main>
+</body>
+</html>
